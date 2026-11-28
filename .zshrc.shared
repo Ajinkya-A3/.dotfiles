@@ -1,0 +1,113 @@
+# /etc/zsh/zshrc.shared
+# Shared config for ALL users (loaded from /etc/zsh/zshrc).
+
+# ───────────────────────── History ─────────────────────────
+HISTSIZE=50000
+SAVEHIST=50000
+HISTFILE=~/.zsh_history
+setopt histignorealldups sharehistory hist_ignore_space hist_reduce_blanks
+
+# Emacs keybindings even if EDITOR is vi
+bindkey -e
+
+# ──────────────────────── Completion ───────────────────────
+autoload -Uz compinit
+compinit
+
+zstyle ':completion:*' auto-description 'specify: %d'
+zstyle ':completion:*' completer _expand _complete _correct _approximate
+zstyle ':completion:*' format 'Completing %d'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' menu select=long
+eval "$(dircolors -b)"
+zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}
+zstyle ':completion:*' list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
+zstyle ':completion:*' matcher-list '' 'm:{a-z}={A-Z}' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=* l:|=*'
+zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
+zstyle ':completion:*' use-compctl false
+zstyle ':completion:*' verbose true
+zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
+zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+
+export PATH="$HOME/.local/bin:$PATH"
+
+# ───────────────────────── General ─────────────────────────
+alias cls='clear'
+alias bcat='batcat'
+alias top='btop'
+alias ls='ls --color=auto -F'
+alias vi='nvim'
+alias vim='nvim'
+# ─────────────────── Prompt with git status ────────────────
+setopt prompt_subst
+
+# ─────────────────────────── Git ───────────────────────────
+alias g='git'
+alias gs='git status'
+alias ga='git add'
+alias gaa='git add --all'
+alias gc='git commit'
+alias gcm='git commit -m'
+alias gca='git commit --amend'
+alias gp='git push'
+alias gpf='git push --force-with-lease'
+alias gpl='git pull --rebase'
+alias gf='git fetch --all --prune'
+alias gd='git diff'
+alias gds='git diff --staged'
+alias gsw='git switch'
+alias gswc='git switch -c'
+alias gco='git checkout'
+alias gb='git branch -vv'
+alias gl='git log --oneline --graph --decorate -20'
+alias gla='git log --oneline --graph --decorate --all'
+alias gsta='git stash'
+alias gstp='git stash pop'
+alias grs='git restore'
+alias grss='git restore --staged'
+
+groot() { cd "$(git rev-parse --show-toplevel 2>/dev/null)" || echo "not in a git repo"; }
+gnew() { git switch -c "$1" && git push -u origin "$1"; }
+
+# ───────────────────────── Lazygit ─────────────────────────
+if (( $+commands[lazygit] )); then
+  lg() {
+    export LAZYGIT_NEW_DIR_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/newdir"
+    lazygit "$@"
+    if [[ -f $LAZYGIT_NEW_DIR_FILE ]]; then
+      cd "$(cat "$LAZYGIT_NEW_DIR_FILE")"
+      rm -f "$LAZYGIT_NEW_DIR_FILE"
+    fi
+  }
+  _lazygit_widget() {
+    lg </dev/tty
+    zle reset-prompt
+  }
+  zle -N _lazygit_widget
+  bindkey '^g' _lazygit_widget
+fi
+
+# ──────────────────── Docker / Lazydocker ──────────────────
+if (( $+commands[lazydocker] )); then
+  alias ld='lazydocker'
+fi
+
+if (( $+commands[docker] )); then
+  alias d='docker'
+  alias dc='docker compose'
+  alias dcu='docker compose up -d'
+  alias dcd='docker compose down'
+  alias dcl='docker compose logs -f'
+  alias dps='docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+fi
+
+# ──────────────────── Root-only safety net ─────────────────
+if (( EUID == 0 )); then
+  alias rm='rm -I'
+  alias cp='cp -i'
+  alias mv='mv -i'
+fi
+
+# nvm (shared install in /opt/nvm)
+export NVM_DIR=/opt/nvm
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
